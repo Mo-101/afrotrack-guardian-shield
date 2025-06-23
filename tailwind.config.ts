@@ -1,3 +1,4 @@
+
 import type { Config } from "tailwindcss";
 
 export default {
@@ -25,16 +26,28 @@ export default {
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
 				primary: {
-					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
+					DEFAULT: '#2C5282',
+					foreground: '#ffffff',
 				},
 				secondary: {
-					DEFAULT: 'hsl(var(--secondary))',
-					foreground: 'hsl(var(--secondary-foreground))'
+					DEFAULT: '#38B2AC',
+					foreground: '#ffffff',
 				},
 				destructive: {
-					DEFAULT: 'hsl(var(--destructive))',
-					foreground: 'hsl(var(--destructive-foreground))'
+					DEFAULT: '#E53E3E',
+					foreground: '#ffffff',
+				},
+				warning: {
+					DEFAULT: '#DD6B20',
+					foreground: '#ffffff',
+				},
+				success: {
+					DEFAULT: '#38A169',
+					foreground: '#ffffff',
+				},
+				dark: {
+					DEFAULT: '#1A202C',
+					foreground: '#CBD5E0',
 				},
 				muted: {
 					DEFAULT: 'hsl(var(--muted))',
@@ -84,11 +97,17 @@ export default {
 					to: {
 						height: '0'
 					}
+				},
+				pulse: {
+					'0%': { opacity: '0.5' },
+					'50%': { opacity: '1' },
+					'100%': { opacity: '0.5' }
 				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
-				'accordion-up': 'accordion-up 0.2s ease-out'
+				'accordion-up': 'accordion-up 0.2s ease-out',
+				pulse: 'pulse 2s infinite'
 			}
 		}
 	},
