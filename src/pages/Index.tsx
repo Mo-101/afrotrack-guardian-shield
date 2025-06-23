@@ -1,26 +1,48 @@
 
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { Navigate } from 'react-router-dom';
 import Navigation from '../components/Navigation';
 import OfflineIndicator from '../components/OfflineIndicator';
 import StatsOverview from '../components/StatsOverview';
 import TrackingMap from '../components/TrackingMap';
 import ShipmentList from '../components/ShipmentList';
-import ScanningInterface from '../components/ScanningInterface';
-import SecurityProtocols from '../components/SecurityProtocols';
+import EnhancedScanningInterface from '../components/EnhancedScanningInterface';
+import SecurityDashboard from '../components/SecurityDashboard';
 import Footer from '../components/Footer';
 
 const Index = () => {
+  const { isAuthenticated, loading } = useAuth();
   const [stealthMode, setStealthMode] = useState(true);
-  const [isOnline, setIsOnline] = useState(false);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
-    // Simulate online/offline status
-    const interval = setInterval(() => {
-      setIsOnline(prev => !prev);
-    }, 8000);
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
 
-    return () => clearInterval(interval);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <i className="fas fa-spinner fa-spin text-4xl text-primary mb-4"></i>
+          <p className="text-gray-600">Loading AFRO-TRACK...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
 
   return (
     <div className={`min-h-screen transition-all duration-500 ${stealthMode ? 'stealth-mode' : 'bg-gray-100'}`}>
@@ -40,12 +62,15 @@ const Index = () => {
         <StatsOverview />
         <TrackingMap />
         
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <ShipmentList stealthMode={stealthMode} />
-          <ScanningInterface />
+          <EnhancedScanningInterface />
         </div>
         
-        <SecurityProtocols />
+        <SecurityDashboard 
+          stealthMode={stealthMode}
+          onToggleStealth={() => setStealthMode(!stealthMode)}
+        />
       </div>
       
       <Footer />
