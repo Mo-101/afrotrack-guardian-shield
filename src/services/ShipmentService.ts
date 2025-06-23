@@ -1,4 +1,3 @@
-
 export interface Shipment {
   id: string;
   name: string;
@@ -167,9 +166,14 @@ class ShipmentService {
   }
 
   scanShipment(id: string, location?: [number, number]): boolean {
-    const shipment = this.updateShipment(id, {
+    const shipments = this.getShipments();
+    const shipment = shipments.find(s => s.id === id);
+    
+    if (!shipment) return false;
+    
+    const updatedShipment = this.updateShipment(id, {
       lastScanned: new Date().toISOString(),
-      coordinates: location || shipment?.coordinates
+      coordinates: location || shipment.coordinates
     });
 
     // Add to offline queue if offline
@@ -182,7 +186,7 @@ class ShipmentService {
       });
     }
 
-    return !!shipment;
+    return !!updatedShipment;
   }
 
   private saveShipments(shipments: Shipment[]): void {
