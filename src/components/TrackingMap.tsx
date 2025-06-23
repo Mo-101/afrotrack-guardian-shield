@@ -15,7 +15,7 @@ const TrackingMap = () => {
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: 'mapbox://styles/mapbox/streets-v11',
-      center: [36.8219, -1.2921], // Nairobi coordinates
+      center: [36.8219, -1.2921] as [number, number], // Nairobi coordinates
       zoom: 6
     });
 
@@ -24,19 +24,19 @@ const TrackingMap = () => {
       {
         id: 'SH-4892-23',
         name: 'Medicines for Kampala',
-        coords: [32.5825, 0.3136], // Kampala
+        coords: [32.5825, 0.3136] as [number, number], // Kampala
         status: 'in_transit'
       },
       {
         id: 'SH-6754-23',
         name: 'Agricultural Supplies',
-        coords: [36.8219, -1.2921], // Nairobi
+        coords: [36.8219, -1.2921] as [number, number], // Nairobi
         status: 'decoy'
       },
       {
         id: 'SH-3421-23',
         name: 'Vaccines for Rural Clinics',
-        coords: [3.3792, 6.5244], // Lagos
+        coords: [3.3792, 6.5244] as [number, number], // Lagos
         status: 'delivered'
       }
     ];
