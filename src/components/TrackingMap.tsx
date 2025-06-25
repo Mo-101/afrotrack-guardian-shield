@@ -6,9 +6,10 @@ const TrackingMap = () => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [weatherData, setWeatherData] = useState<any>(null);
+  const weatherMarker = useRef<mapboxgl.Marker | null>(null);
 
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (!mapContainer.current || map.current) return; // Prevent reinitialization
 
     // Set Mapbox access token
     mapboxgl.accessToken = 'pk.eyJ1IjoiYWthbmltbzEiLCJhIjoiY2x4czNxbjU2MWM2eTJqc2gwNGIwaWhkMSJ9.jSwZdyaPa1dOHepNU5P71g';
@@ -19,21 +20,6 @@ const TrackingMap = () => {
       center: [36.8219, -1.2921] as [number, number], // Nairobi coordinates
       zoom: 6
     });
-
-    // Fetch weather data
-    const fetchWeather = async () => {
-      try {
-        const response = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?lat=-1.2921&lon=36.8219&appid=32b25b6e6eb45b6df18d92b934c332a7&units=metric`
-        );
-        const data = await response.json();
-        setWeatherData(data);
-      } catch (error) {
-        console.error('Error fetching weather data:', error);
-      }
-    };
-
-    fetchWeather();
 
     // Add sample shipment markers
     const shipments = [
@@ -88,29 +74,57 @@ const TrackingMap = () => {
         .addTo(map.current!);
     });
 
-    // Add weather marker if weather data is available
-    if (weatherData) {
-      const weatherEl = document.createElement('div');
-      weatherEl.innerHTML = `
-        <div class="bg-white p-2 rounded shadow-lg text-xs">
-          <div class="flex items-center">
-            <img src="https://openweathermap.org/img/wn/${weatherData.weather[0].icon}@2x.png" alt="${weatherData.weather[0].description}" class="w-8 h-8">
-            <div class="ml-2">
-              <p class="font-bold">${Math.round(weatherData.main.temp)}°C</p>
-              <p class="text-xs">${weatherData.weather[0].main}</p>
-            </div>
-          </div>
-        </div>
-      `;
-      
-      new mapboxgl.Marker(weatherEl)
-        .setLngLat([36.8219, -1.2921])
-        .addTo(map.current!);
+    return () => {
+      if (map.current) {
+        map.current.remove();
+        map.current = null;
+      }
+    };
+  }, []); // Remove weatherData dependency
+
+  // Separate effect for weather data that doesn't reinitialize the map
+  useEffect(() => {
+    const fetchWeather = async () => {
+      try {
+        const response = await fetch(
+          `https://api.openweathermap.org/data/2.5/weather?lat=-1.2921&lon=36.8219&appid=32b25b6e6eb45b6df18d92b934c332a7&units=metric`
+        );
+        const data = await response.json();
+        setWeatherData(data);
+      } catch (error) {
+        console.error('Error fetching weather data:', error);
+      }
+    };
+
+    fetchWeather();
+  }, []);
+
+  // Effect to add/update weather marker when weather data changes
+  useEffect(() => {
+    if (!map.current || !weatherData) return;
+
+    // Remove existing weather marker if it exists
+    if (weatherMarker.current) {
+      weatherMarker.current.remove();
     }
 
-    return () => {
-      map.current?.remove();
-    };
+    // Create new weather marker
+    const weatherEl = document.createElement('div');
+    weatherEl.innerHTML = `
+      <div class="bg-white p-2 rounded shadow-lg text-xs">
+        <div class="flex items-center">
+          <img src="https://openweathermap.org/img/wn/${weatherData.weather[0].icon}@2x.png" alt="${weatherData.weather[0].description}" class="w-8 h-8">
+          <div class="ml-2">
+            <p class="font-bold">${Math.round(weatherData.main.temp)}°C</p>
+            <p class="text-xs">${weatherData.weather[0].main}</p>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    weatherMarker.current = new mapboxgl.Marker(weatherEl)
+      .setLngLat([36.8219, -1.2921])
+      .addTo(map.current);
   }, [weatherData]);
 
   return (
