@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
@@ -8,6 +7,7 @@ import StatsOverview from '../components/StatsOverview';
 import TrackingMap from '../components/TrackingMap';
 import ShipmentList from '../components/ShipmentList';
 import EnhancedScanningInterface from '../components/EnhancedScanningInterface';
+import ProductionScanningInterface from '../components/ProductionScanningInterface';
 import SecurityDashboard from '../components/SecurityDashboard';
 import Footer from '../components/Footer';
 
@@ -64,7 +64,7 @@ const Index = () => {
         
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <ShipmentList stealthMode={stealthMode} />
-          <EnhancedScanningInterface />
+          <ProductionScanningInterface />
         </div>
         
         <SecurityDashboard 
