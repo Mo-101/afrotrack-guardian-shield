@@ -9,7 +9,7 @@ interface UseGoogleSheetsOptions {
 }
 
 export const useGoogleSheets = (options: UseGoogleSheetsOptions = {}) => {
-  const { enabled = true, refreshInterval = 30000, simulateMovement = false } = options;
+  const { enabled = true, refreshInterval = 10000, simulateMovement = false } = options; // Faster refresh
   
   const [shipments, setShipments] = useState<SheetShipment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -27,6 +27,7 @@ export const useGoogleSheets = (options: UseGoogleSheetsOptions = {}) => {
       const simulatedShipments = newShipments.map(shipment => 
         googleSheetsService.simulateMovement(shipment)
       );
+      console.log('Updated shipments with movement simulation:', simulatedShipments.length);
       setShipments(simulatedShipments);
     } else {
       setShipments(newShipments);
@@ -34,6 +35,7 @@ export const useGoogleSheets = (options: UseGoogleSheetsOptions = {}) => {
   }, [simulateMovement]);
 
   const handleError = useCallback((err: Error) => {
+    console.error('Google Sheets sync error:', err);
     setError(err.message);
     setLoading(false);
     setIsConnected(false);
@@ -42,6 +44,7 @@ export const useGoogleSheets = (options: UseGoogleSheetsOptions = {}) => {
   useEffect(() => {
     if (!enabled) return;
 
+    console.log('Starting Google Sheets real-time sync...');
     setLoading(true);
     
     const cleanup = googleSheetsService.startRealTimeSync(handleShipmentsUpdate);
@@ -50,6 +53,7 @@ export const useGoogleSheets = (options: UseGoogleSheetsOptions = {}) => {
   }, [enabled, refreshInterval, handleShipmentsUpdate]);
 
   const refreshData = useCallback(async () => {
+    console.log('Manual refresh triggered');
     setLoading(true);
     try {
       const data = await googleSheetsService.fetchShipments();
