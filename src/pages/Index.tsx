@@ -10,6 +10,8 @@ import EnhancedScanningInterface from '../components/EnhancedScanningInterface';
 import ProductionScanningInterface from '../components/ProductionScanningInterface';
 import SecurityDashboard from '../components/SecurityDashboard';
 import Footer from '../components/Footer';
+import GoogleSheetsTracker from '../components/GoogleSheetsTracker';
+import GoogleSheetsSetup from '../components/GoogleSheetsSetup';
 
 const Index = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -61,6 +63,8 @@ const Index = () => {
 
         <StatsOverview />
         <TrackingMap />
+        <GoogleSheetsSetup />
+        <GoogleSheetsTracker />
         
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <ShipmentList stealthMode={stealthMode} />
