@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { useGoogleSheets } from '../hooks/useGoogleSheets';
@@ -373,24 +372,6 @@ const TrackingMap = () => {
             </div>
           </div>
         </div>
-
-        {/* Add CSS for pulse animation */}
-        <style jsx>{`
-          @keyframes pulse {
-            0% {
-              transform: scale(1);
-              opacity: 1;
-            }
-            50% {
-              transform: scale(1.2);
-              opacity: 0.5;
-            }
-            100% {
-              transform: scale(1);
-              opacity: 1;
-            }
-          }
-        `}</style>
       </div>
     </div>
   );
