@@ -1,5 +1,5 @@
 
-import { useState, useCallback, createContext, useContext } from 'react';
+import { useState, useCallback } from 'react';
 
 export interface MapAction {
   type: 'VIEW_LOCATION' | 'GET_DIRECTIONS' | 'CLEAR_ROUTE';
@@ -46,15 +46,4 @@ export const useMapControl = () => {
     getDirections,
     clearAction
   };
-};
-
-// Context for sharing map control across components
-export const MapControlContext = createContext<ReturnType<typeof useMapControl> | null>(null);
-
-export const useMapControlContext = () => {
-  const context = useContext(MapControlContext);
-  if (!context) {
-    throw new Error('useMapControlContext must be used within MapControlContext');
-  }
-  return context;
 };
