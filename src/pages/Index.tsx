@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
@@ -9,6 +10,7 @@ import ShipmentList from '../components/ShipmentList';
 import EnhancedScanningInterface from '../components/EnhancedScanningInterface';
 import ProductionScanningInterface from '../components/ProductionScanningInterface';
 import SecurityDashboard from '../components/SecurityDashboard';
+import QRCodeGenerator from '../components/QRCodeGenerator';
 import Footer from '../components/Footer';
 import GoogleSheetsTracker from '../components/GoogleSheetsTracker';
 import GoogleSheetsSetup from '../components/GoogleSheetsSetup';
@@ -71,10 +73,14 @@ const Index = () => {
           <ProductionScanningInterface />
         </div>
         
-        <SecurityDashboard 
-          stealthMode={stealthMode}
-          onToggleStealth={() => setStealthMode(!stealthMode)}
-        />
+        {/* QR Field Testing Tools */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <QRCodeGenerator />
+          <SecurityDashboard 
+            stealthMode={stealthMode}
+            onToggleStealth={() => setStealthMode(!stealthMode)}
+          />
+        </div>
       </div>
       
       <Footer />

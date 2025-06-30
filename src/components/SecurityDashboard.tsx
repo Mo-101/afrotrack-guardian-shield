@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { useToast } from '../hooks/use-toast';
 import { shipmentService } from '../services/ShipmentService';
@@ -10,7 +10,14 @@ const SecurityDashboard = ({ stealthMode, onToggleStealth }: {
 }) => {
   const [emergencyMode, setEmergencyMode] = useState(false);
   const [lastThreatAlert, setLastThreatAlert] = useState<string | null>(null);
+  const [qrAlerts, setQrAlerts] = useState<any[]>([]);
   const { toast } = useToast();
+
+  // Listen for QR security alerts
+  useEffect(() => {
+    const alerts = JSON.parse(localStorage.getItem('security_alerts') || '[]');
+    setQrAlerts(alerts.slice(-5)); // Show last 5 alerts
+  }, []);
 
   const createDecoyShipment = () => {
     try {
@@ -45,12 +52,17 @@ const SecurityDashboard = ({ stealthMode, onToggleStealth }: {
     setEmergencyMode(true);
     setLastThreatAlert(new Date().toISOString());
     
-    // Simulate emergency actions
+    // Activate all security measures
     setTimeout(() => {
       toast({
-        title: "Emergency Protocol Active",
+        title: "🚨 Emergency Protocol Active",
         description: "All shipments moved to stealth mode. Authorities notified.",
       });
+      
+      // Auto-enable stealth mode
+      if (!stealthMode) {
+        onToggleStealth();
+      }
     }, 1000);
 
     // Auto-disable after 5 minutes
@@ -63,13 +75,34 @@ const SecurityDashboard = ({ stealthMode, onToggleStealth }: {
     }, 300000);
   };
 
+  const handleQRSecurityAlert = (alert: any) => {
+    setQrAlerts(prev => [alert, ...prev.slice(0, 4)]);
+    setLastThreatAlert(alert.timestamp);
+    
+    if (alert.type === 'EMERGENCY_CODE_DETECTED') {
+      activateEmergencyProtocol();
+    } else if (alert.type === 'TAMPERED_QR_DETECTED') {
+      createDecoyShipment();
+    }
+  };
+
+  const clearAlerts = () => {
+    setQrAlerts([]);
+    localStorage.removeItem('security_alerts');
+    toast({
+      title: "Alerts Cleared",
+      description: "Security alert history cleared",
+    });
+  };
+
   const threatLevels = [
     { level: 'Low', color: 'text-green-600', bgColor: 'bg-green-100' },
     { level: 'Medium', color: 'text-yellow-600', bgColor: 'bg-yellow-100' },
     { level: 'High', color: 'text-red-600', bgColor: 'bg-red-100' }
   ];
 
-  const currentThreatLevel = emergencyMode ? 2 : Math.floor(Math.random() * 3);
+  const currentThreatLevel = emergencyMode ? 2 : 
+    qrAlerts.length > 0 ? Math.min(qrAlerts.length, 2) : 0;
 
   return (
     <div className="bg-white rounded-lg shadow">
@@ -92,6 +125,35 @@ const SecurityDashboard = ({ stealthMode, onToggleStealth }: {
             </p>
           )}
         </div>
+
+        {/* QR Security Alerts */}
+        {qrAlerts.length > 0 && (
+          <div className="border rounded-lg p-4">
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="font-medium text-gray-800">🔍 QR Security Alerts</h4>
+              <Button onClick={clearAlerts} size="sm" variant="outline">
+                Clear
+              </Button>
+            </div>
+            <div className="space-y-2 max-h-32 overflow-y-auto">
+              {qrAlerts.map((alert, index) => (
+                <div key={index} className="text-xs bg-red-50 p-2 rounded">
+                  <div className="font-medium text-red-800">
+                    {alert.type === 'TAMPERED_QR_DETECTED' ? '⚠️ Tampered QR' : 
+                     alert.type === 'EMERGENCY_CODE_DETECTED' ? '🚨 Emergency Code' : 
+                     alert.type}
+                  </div>
+                  <div className="text-red-600">
+                    {alert.message || alert.tamperReason}
+                  </div>
+                  <div className="text-gray-500">
+                    {new Date(alert.timestamp).toLocaleTimeString()}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Security Controls */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -167,8 +229,8 @@ const SecurityDashboard = ({ stealthMode, onToggleStealth }: {
             <div className="text-xs text-gray-500">Safe Deliveries</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-yellow-600">3</div>
-            <div className="text-xs text-gray-500">Threat Encounters</div>
+            <div className="text-2xl font-bold text-yellow-600">{qrAlerts.length}</div>
+            <div className="text-xs text-gray-500">QR Alerts</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-purple-600">12</div>
@@ -176,8 +238,20 @@ const SecurityDashboard = ({ stealthMode, onToggleStealth }: {
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-blue-600">24/7</div>
-            <div className="text-xs text-gray-500">Monitoring</div>
+            <div className="text-xs text-gray-500">QR Monitoring</div>
           </div>
+        </div>
+
+        {/* Field Testing Instructions */}
+        <div className="bg-blue-50 p-4 rounded">
+          <h4 className="font-medium text-blue-800 mb-2">📱 QR Security Features Active</h4>
+          <ul className="text-sm text-blue-700 space-y-1">
+            <li>✅ Bandit-proof validation with secret key</li>
+            <li>✅ Tamper detection and decoy activation</li>
+            <li>✅ Emergency "Red River" code recognition</li>
+            <li>✅ Offline scan queuing for unreliable networks</li>
+            <li>✅ Impossible movement pattern detection</li>
+          </ul>
         </div>
       </div>
     </div>

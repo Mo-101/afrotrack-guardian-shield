@@ -21,9 +21,110 @@ class GoogleSheetsService {
     this.apiKey = apiKey || '';
   }
 
+  // Update shipment location from QR scan
+  async updateShipmentLocation(rfid: string, lat: number, lng: number): Promise<boolean> {
+    const coordinates = `${lat},${lng}`;
+    
+    try {
+      // For demo purposes, we'll update local storage and trigger refresh
+      // In production, this would make an API call to update the sheet
+      
+      const shipments = await this.fetchShipments();
+      const shipmentIndex = shipments.findIndex(s => s.rfidTag === rfid);
+      
+      if (shipmentIndex !== -1) {
+        // Update the shipment coordinates
+        shipments[shipmentIndex].lastGps = coordinates;
+        
+        // Store updated data locally for immediate UI update
+        localStorage.setItem('qr_updated_shipments', JSON.stringify(shipments));
+        
+        console.log(`📍 Updated ${rfid} location to ${coordinates}`);
+        
+        // Log the update for tracking
+        const updateLog = JSON.parse(localStorage.getItem('location_updates') || '[]');
+        updateLog.push({
+          rfid,
+          coordinates,
+          timestamp: new Date().toISOString(),
+          source: 'QR_SCAN'
+        });
+        localStorage.setItem('location_updates', JSON.stringify(updateLog));
+        
+        return true;
+      } else {
+        console.warn(`Shipment with RFID ${rfid} not found`);
+        return false;
+      }
+    } catch (error) {
+      console.error('Failed to update shipment location:', error);
+      throw error;
+    }
+  }
+
+  // Generate QR code data for field testing
+  generateQRData(shipment: SheetShipment): string {
+    const qrData = {
+      rfid: shipment.rfidTag,
+      product: shipment.productDescription,
+      last_location: shipment.lastGps,
+      secret_key: 'afro_bandit_proof_2025',
+      timestamp: Date.now()
+    };
+    
+    return JSON.stringify(qrData);
+  }
+
+  // Simulate boda movement for testing
+  simulateBodyMovement(rfid: string, route: Array<{lat: number, lng: number}>): void {
+    let currentIndex = 0;
+    
+    const moveToNext = () => {
+      if (currentIndex < route.length) {
+        const { lat, lng } = route[currentIndex];
+        this.updateShipmentLocation(rfid, lat, lng);
+        currentIndex++;
+        
+        // Move every 5 minutes for realistic boda speed
+        setTimeout(moveToNext, 300000);
+      }
+    };
+    
+    moveToNext();
+  }
+
+  // Get South Sudan field test routes
+  getFieldTestRoutes() {
+    return {
+      juba_to_bor: [
+        { lat: 4.8516, lng: 31.5825, name: 'Juba Start' },
+        { lat: 5.1200, lng: 31.4000, name: 'Checkpoint 1' },
+        { lat: 5.3602, lng: 31.4080, name: 'Mangalla' },
+        { lat: 6.2000, lng: 31.3500, name: 'Checkpoint 2' },
+        { lat: 6.2077, lng: 31.2523, name: 'Bor Destination' }
+      ],
+      juba_to_wau: [
+        { lat: 4.8516, lng: 31.5825, name: 'Juba Start' },
+        { lat: 6.0000, lng: 29.0000, name: 'Rumbek' },
+        { lat: 7.7011, lng: 27.9954, name: 'Wau Destination' }
+      ]
+    };
+  }
+
   // Fetch data from Google Sheets API
   async fetchShipments(): Promise<SheetShipment[]> {
     try {
+      // Check for QR-updated data first
+      const qrUpdated = localStorage.getItem('qr_updated_shipments');
+      if (qrUpdated) {
+        const updatedShipments = JSON.parse(qrUpdated);
+        // Clear the update cache after 30 seconds
+        setTimeout(() => {
+          localStorage.removeItem('qr_updated_shipments');
+        }, 30000);
+        return updatedShipments;
+      }
+
       const url = this.apiKey 
         ? `https://sheets.googleapis.com/v4/spreadsheets/${this.sheetId}/values/Sheet1!A2:H100?key=${this.apiKey}`
         : `https://opensheet.elk.sh/${this.sheetId}/Sheet1`;
@@ -61,17 +162,29 @@ class GoogleSheetsService {
         lastGps: '4.8516,31.5825',
         estimatedDelivery: '2024-12-27 14:30',
         priority: 'High',
-        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SS-TAG-028A'
+        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + 
+          encodeURIComponent(JSON.stringify({
+            rfid: 'SS-TAG-028A',
+            product: 'Cholera Rapid Tests',
+            last_location: '4.8516,31.5825',
+            secret_key: 'afro_bandit_proof_2025'
+          }))
       },
       {
         status: 'In Transit',
         rfidTag: 'SS-TAG-027B',
         productDescription: 'Medical Gowns',
         destination: 'Juba Hospital',
-        lastGps: '5.3601,-4.0085',
+        lastGps: '5.3601,31.4085',
         estimatedDelivery: '2024-12-27 16:00',
         priority: 'Medium',
-        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SS-TAG-027B'
+        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + 
+          encodeURIComponent(JSON.stringify({
+            rfid: 'SS-TAG-027B',
+            product: 'Medical Gowns',
+            last_location: '5.3601,31.4085',
+            secret_key: 'afro_bandit_proof_2025'
+          }))
       },
       {
         status: 'Checkpoint',
@@ -81,7 +194,13 @@ class GoogleSheetsService {
         lastGps: '7.7011,27.9954',
         estimatedDelivery: '2024-12-27 18:00',
         priority: 'Low',
-        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SS-TAG-027H'
+        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + 
+          encodeURIComponent(JSON.stringify({
+            rfid: 'SS-TAG-027H',
+            product: 'Protective Aprons',
+            last_location: '7.7011,27.9954',
+            secret_key: 'afro_bandit_proof_2025'
+          }))
       },
       {
         status: 'Delayed',
@@ -91,7 +210,13 @@ class GoogleSheetsService {
         lastGps: '9.5334,31.6590',
         estimatedDelivery: '2024-12-28 10:00',
         priority: 'High',
-        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SS-TAG-029C'
+        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + 
+          encodeURIComponent(JSON.stringify({
+            rfid: 'SS-TAG-029C',
+            product: 'Emergency Medications',
+            last_location: '9.5334,31.6590',
+            secret_key: 'afro_bandit_proof_2025'
+          }))
       }
     ];
   }
@@ -112,6 +237,11 @@ class GoogleSheetsService {
   }
 
   private parseOpenSheetResponse(data: any[]): SheetShipment[] {
+    if (!Array.isArray(data)) {
+      console.warn('Expected array but received:', typeof data);
+      return [];
+    }
+    
     return data.map((row: any) => ({
       status: row.Status || '',
       rfidTag: row['RFID Tag'] || '',

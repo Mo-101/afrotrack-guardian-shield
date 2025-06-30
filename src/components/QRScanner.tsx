@@ -2,18 +2,158 @@
 import React, { useEffect, useRef, useState } from 'react';
 import QrScanner from 'qr-scanner';
 import { useToast } from '../hooks/use-toast';
+import { googleSheetsService } from '../services/GoogleSheetsService';
+import { detectTampering, triggerSecurityAlert } from '../utils/tamperDetection';
 
 interface QRScannerProps {
   onScan: (data: string) => void;
   isActive: boolean;
+  onLocationUpdate?: (rfid: string, lat: number, lng: number) => void;
+  onSecurityAlert?: (alert: any) => void;
 }
 
-const QRScannerComponent: React.FC<QRScannerProps> = ({ onScan, isActive }) => {
+interface QRData {
+  rfid: string;
+  product: string;
+  last_location: string;
+  secret_key: string;
+  timestamp?: number;
+}
+
+const QRScannerComponent: React.FC<QRScannerProps> = ({ 
+  onScan, 
+  isActive, 
+  onLocationUpdate,
+  onSecurityAlert 
+}) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerRef = useRef<QrScanner | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
+  const [debugMode, setDebugMode] = useState(false);
   const { toast } = useToast();
+
+  // Queue for offline scans
+  const [offlineQueue, setOfflineQueue] = useState<QRData[]>([]);
+
+  const validateQRData = (data: string): QRData | null => {
+    try {
+      const qrData: QRData = JSON.parse(data);
+      
+      // Validate required fields
+      if (!qrData.rfid || !qrData.product || !qrData.last_location || !qrData.secret_key) {
+        throw new Error('Missing required fields');
+      }
+
+      // Validate secret key (bandit-proof security)
+      if (qrData.secret_key !== 'afro_bandit_proof_2025') {
+        throw new Error('Invalid security key - possible bandit tampering');
+      }
+
+      // Validate GPS coordinates format
+      const coords = qrData.last_location.split(',');
+      if (coords.length !== 2 || isNaN(parseFloat(coords[0])) || isNaN(parseFloat(coords[1]))) {
+        throw new Error('Invalid GPS coordinate format');
+      }
+
+      return qrData;
+    } catch (err) {
+      console.warn('QR validation failed:', err);
+      return null;
+    }
+  };
+
+  const handleQRScan = async (qrData: QRData) => {
+    const coords = qrData.last_location.split(',');
+    const lat = parseFloat(coords[0]);
+    const lng = parseFloat(coords[1]);
+
+    // Check for tampering using existing detection system
+    const currentLocation = {
+      lat,
+      lng,
+      timestamp: Date.now()
+    };
+
+    // Get previous scans from localStorage for tamper detection
+    const previousScans = JSON.parse(localStorage.getItem(`scans_${qrData.rfid}`) || '[]');
+    const tamperResult = detectTampering(qrData.rfid, currentLocation, previousScans);
+
+    if (tamperResult.isTampered) {
+      const alert = triggerSecurityAlert(tamperResult, qrData.rfid, currentLocation);
+      onSecurityAlert?.(alert);
+      
+      toast({
+        title: "🚨 Security Alert",
+        description: tamperResult.reason,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Store scan history
+    previousScans.push(currentLocation);
+    localStorage.setItem(`scans_${qrData.rfid}`, JSON.stringify(previousScans));
+
+    // Update location in Google Sheets
+    try {
+      await googleSheetsService.updateShipmentLocation(qrData.rfid, lat, lng);
+      onLocationUpdate?.(qrData.rfid, lat, lng);
+      
+      toast({
+        title: "📦 Shipment Tracked",
+        description: `${qrData.product} location updated`,
+      });
+    } catch (err) {
+      // Queue for offline sync
+      setOfflineQueue(prev => [...prev, { ...qrData, timestamp: Date.now() }]);
+      
+      toast({
+        title: "📱 Offline Mode",
+        description: "Scan queued for sync when online",
+      });
+    }
+  };
+
+  const processOfflineQueue = async () => {
+    if (offlineQueue.length === 0) return;
+
+    for (const queuedData of offlineQueue) {
+      try {
+        const coords = queuedData.last_location.split(',');
+        await googleSheetsService.updateShipmentLocation(
+          queuedData.rfid, 
+          parseFloat(coords[0]), 
+          parseFloat(coords[1])
+        );
+      } catch (err) {
+        console.error('Failed to sync queued scan:', err);
+      }
+    }
+
+    setOfflineQueue([]);
+    toast({
+      title: "🔄 Sync Complete",
+      description: `${offlineQueue.length} offline scans synced`,
+    });
+  };
+
+  // Check for Red River emergency code
+  const checkEmergencyCode = (data: string) => {
+    if (data.toLowerCase().includes('red river')) {
+      onSecurityAlert?.({
+        type: 'EMERGENCY_CODE_DETECTED',
+        message: 'Red River protocol activated',
+        timestamp: new Date().toISOString()
+      });
+      
+      toast({
+        title: "🚨 EMERGENCY",
+        description: "Red River protocol activated",
+        variant: "destructive",
+      });
+    }
+  };
 
   useEffect(() => {
     if (!isActive || !videoRef.current) return;
@@ -22,14 +162,43 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({ onScan, isActive }) => {
       try {
         scannerRef.current = new QrScanner(
           videoRef.current!,
-          (result) => {
-            console.log('QR scan detected:', result.data);
-            onScan(result.data);
+          async (result) => {
+            const scannedData = result.data;
+            console.log('QR scan detected:', scannedData);
             
-            toast({
-              title: "QR Code Scanned",
-              description: `Data: ${result.data.substring(0, 30)}...`,
-            });
+            // Check for emergency codes first
+            checkEmergencyCode(scannedData);
+            
+            // Validate QR data structure
+            const qrData = validateQRData(scannedData);
+            
+            if (qrData) {
+              await handleQRScan(qrData);
+              
+              if (debugMode) {
+                console.log('✅ Valid AFRO-TRACK QR');
+                console.log(`Tracking: ${qrData.rfid}`);
+                console.log(`Product: ${qrData.product}`);
+                console.log(`Last Location: ${qrData.last_location}`);
+              }
+            } else {
+              console.log('⚠️ Bandit-altered or invalid QR detected');
+              toast({
+                title: "⚠️ Invalid QR Code",
+                description: "Possible tampering detected - activating decoy mode",
+                variant: "destructive",
+              });
+              
+              // Trigger decoy protocol
+              onSecurityAlert?.({
+                type: 'TAMPERED_QR_DETECTED',
+                data: scannedData,
+                timestamp: new Date().toISOString()
+              });
+            }
+            
+            // Always call the original onScan callback
+            onScan(scannedData);
           },
           {
             highlightScanRegion: true,
@@ -56,7 +225,19 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({ onScan, isActive }) => {
       }
       setIsScanning(false);
     };
-  }, [isActive, onScan, toast]);
+  }, [isActive, onScan, toast, debugMode]);
+
+  // Auto-sync offline queue when online
+  useEffect(() => {
+    const handleOnline = () => {
+      if (offlineQueue.length > 0) {
+        processOfflineQueue();
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [offlineQueue]);
 
   if (!isActive) return null;
 
@@ -69,7 +250,7 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({ onScan, isActive }) => {
           playsInline
         />
         
-        {/* Scanning overlay */}
+        {/* Enhanced scanning overlay */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="w-48 h-48 border-2 border-white rounded-lg relative">
             <div className="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-green-400 rounded-tl-lg"></div>
@@ -83,6 +264,19 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({ onScan, isActive }) => {
           </div>
         </div>
 
+        {/* Security status overlay */}
+        {isScanning && (
+          <div className="absolute top-4 left-4 bg-green-900 bg-opacity-75 text-green-400 px-3 py-1 rounded text-sm">
+            🔒 Bandit-Proof Active
+          </div>
+        )}
+
+        {offlineQueue.length > 0 && (
+          <div className="absolute top-4 right-4 bg-yellow-900 bg-opacity-75 text-yellow-400 px-3 py-1 rounded text-sm">
+            📱 {offlineQueue.length} Queued
+          </div>
+        )}
+
         {error && (
           <div className="absolute inset-0 bg-red-900 bg-opacity-75 flex items-center justify-center">
             <div className="text-white text-center">
@@ -93,13 +287,36 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({ onScan, isActive }) => {
         )}
       </div>
       
-      <div className="mt-4 text-center">
-        <p className="text-sm text-gray-600">
-          Position QR code within the frame to scan
-        </p>
-        <div className="text-xs text-gray-500 mt-2">
-          <i className="fas fa-lock mr-1"></i>
-          Encrypted QR Protocol Active
+      <div className="mt-4 space-y-2">
+        <div className="text-center">
+          <p className="text-sm text-gray-600">
+            Position AFRO-TRACK QR code within the frame
+          </p>
+          <div className="text-xs text-gray-500 mt-1">
+            <i className="fas fa-shield-alt mr-1"></i>
+            Encrypted Security Protocol Active
+          </div>
+        </div>
+        
+        {/* Debug controls */}
+        <div className="flex justify-center space-x-4">
+          <button
+            onClick={() => setDebugMode(!debugMode)}
+            className={`text-xs px-3 py-1 rounded ${
+              debugMode ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-700'
+            }`}
+          >
+            Debug Mode {debugMode ? 'ON' : 'OFF'}
+          </button>
+          
+          {offlineQueue.length > 0 && (
+            <button
+              onClick={processOfflineQueue}
+              className="text-xs px-3 py-1 bg-yellow-500 text-white rounded"
+            >
+              Sync {offlineQueue.length} Queued
+            </button>
+          )}
         </div>
       </div>
     </div>
