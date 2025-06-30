@@ -1,6 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { useGoogleSheets } from '../hooks/useGoogleSheets';
+import { useMapControlContext } from '../hooks/useMapControl';
 import { googleSheetsService } from '../services/GoogleSheetsService';
 
 const GoogleSheetsTracker = () => {
@@ -8,6 +8,8 @@ const GoogleSheetsTracker = () => {
     enabled: true,
     simulateMovement: true
   });
+
+  const { viewLocation, getDirections } = useMapControlContext();
 
   const [animatingShipments, setAnimatingShipments] = useState<Set<string>>(new Set());
 
@@ -68,6 +70,20 @@ const GoogleSheetsTracker = () => {
       );
     }
     return null;
+  };
+
+  const handleViewLocation = (shipment: any) => {
+    const coords = googleSheetsService.parseGPS(shipment.lastGps);
+    if (coords) {
+      viewLocation(shipment.rfidTag, coords);
+    }
+  };
+
+  const handleGetDirections = (shipment: any) => {
+    const coords = googleSheetsService.parseGPS(shipment.lastGps);
+    if (coords) {
+      getDirections(shipment.rfidTag, coords, shipment.destination);
+    }
   };
 
   return (
@@ -171,24 +187,14 @@ const GoogleSheetsTracker = () => {
                           </div>
                           <div className="flex space-x-2">
                             <button 
-                              onClick={() => {
-                                const coords = googleSheetsService.parseGPS(shipment.lastGps);
-                                if (coords) {
-                                  window.open(`https://maps.google.com/?q=${coords[1]},${coords[0]}`, '_blank');
-                                }
-                              }}
+                              onClick={() => handleViewLocation(shipment)}
                               className="text-blue-600 hover:underline text-xs flex items-center"
                             >
                               <i className="fas fa-map-marker-alt mr-1"></i>
-                              View Location
+                              View on Map
                             </button>
                             <button 
-                              onClick={() => {
-                                const coords = googleSheetsService.parseGPS(shipment.lastGps);
-                                if (coords) {
-                                  window.open(`https://www.google.com/maps/dir/?api=1&destination=${coords[1]},${coords[0]}`, '_blank');
-                                }
-                              }}
+                              onClick={() => handleGetDirections(shipment)}
                               className="text-green-600 hover:underline text-xs flex items-center"
                             >
                               <i className="fas fa-route mr-1"></i>

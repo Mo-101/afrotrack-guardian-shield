@@ -1,16 +1,21 @@
-
 import React, { useEffect, useRef } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { useGoogleSheets } from '../hooks/useGoogleSheets';
 import { useLiveLocation } from '../hooks/useLiveLocation';
 import { useWeatherData } from '../hooks/useWeatherData';
 import { useShipmentMarkers } from '../hooks/useShipmentMarkers';
+import { useMapDirections } from '../hooks/useMapDirections';
+import { useMapControlContext } from '../hooks/useMapControl';
 import MapHeader from './MapHeader';
 import MapLegend from './MapLegend';
+import MapControls from './MapControls';
 
 const TrackingMap = () => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
+
+  // Map control system
+  const { activeAction, selectedShipment, clearAction } = useMapControlContext();
 
   // Connect to Google Sheets for real-time data
   const { shipments, loading, isConnected } = useGoogleSheets({
@@ -22,6 +27,7 @@ const TrackingMap = () => {
   const { liveLocation } = useLiveLocation(map);
   const { weatherData } = useWeatherData(map);
   useShipmentMarkers(map, shipments);
+  useMapDirections(map, activeAction, liveLocation ? [liveLocation.lng, liveLocation.lat] : null);
 
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
@@ -101,6 +107,11 @@ const TrackingMap = () => {
       <div className="map-container relative" style={{ height: '500px' }}>
         <div ref={mapContainer} className="w-full h-full" />
         <MapLegend shipments={shipments} liveLocation={liveLocation} />
+        <MapControls 
+          activeAction={activeAction}
+          selectedShipment={selectedShipment}
+          onClearAction={clearAction}
+        />
       </div>
     </div>
   );
