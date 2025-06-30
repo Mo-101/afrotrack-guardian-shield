@@ -29,45 +29,44 @@ const TrackingMap = () => {
     mapboxgl.accessToken = 'pk.eyJ1IjoiYWthbmltbzEiLCJhIjoiY2x4czNxbjU2MWM2eTJqc2gwNGIwaWhkMSJ9.jSwZdyaPa1dOHepNU5P71g';
     
     // Custom hybrid map style with Google Satellite and Hybrid layers
-    const hybridStyle = {
-      "version": 8,
-      "name": "qgis2web export",
-      "pitch": 0,
-      "light": {
-        "intensity": 0.2
+    const hybridStyle: mapboxgl.StyleSpecification = {
+      version: 8,
+      name: "qgis2web export",
+      light: {
+        intensity: 0.2
       },
-      "sources": {
-        "GoogleSatellite_0": {
-          "type": "raster",
-          "tiles": ["https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"],
-          "tileSize": 256
+      sources: {
+        GoogleSatellite_0: {
+          type: "raster",
+          tiles: ["https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"],
+          tileSize: 256
         },
-        "GoogleHybrid_1": {
-          "type": "raster",
-          "tiles": ["https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"],
-          "tileSize": 256
+        GoogleHybrid_1: {
+          type: "raster",
+          tiles: ["https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"],
+          tileSize: 256
         }
       },
-      "sprite": "",
-      "glyphs": "https://glfonts.lukasmartinelli.ch/fonts/{fontstack}/{range}.pbf",
-      "layers": [
+      sprite: "",
+      glyphs: "https://glfonts.lukasmartinelli.ch/fonts/{fontstack}/{range}.pbf",
+      layers: [
         {
-          "id": "background",
-          "type": "background",
-          "layout": {},
-          "paint": {
+          id: "background",
+          type: "background",
+          layout: {},
+          paint: {
             "background-color": "#ffffff"
           }
         },
         {
-          "id": "lyr_GoogleSatellite_0_0",
-          "type": "raster",
-          "source": "GoogleSatellite_0"
+          id: "lyr_GoogleSatellite_0_0",
+          type: "raster",
+          source: "GoogleSatellite_0"
         },
         {
-          "id": "lyr_GoogleHybrid_1_1",
-          "type": "raster",
-          "source": "GoogleHybrid_1"
+          id: "lyr_GoogleHybrid_1_1",
+          type: "raster",
+          source: "GoogleHybrid_1"
         }
       ]
     };
