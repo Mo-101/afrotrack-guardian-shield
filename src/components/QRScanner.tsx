@@ -1,9 +1,10 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import QrScanner from 'qr-scanner';
 import { useToast } from '../hooks/use-toast';
+import { usePackageTracker } from '../hooks/usePackageTracker';
 import { googleSheetsService } from '../services/GoogleSheetsService';
 import { detectTampering, triggerSecurityAlert } from '../utils/tamperDetection';
+import { Button } from './ui/button';
 
 interface QRScannerProps {
   onScan: (data: string) => void;
@@ -31,7 +32,9 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
+  const [lastScannedPackage, setLastScannedPackage] = useState<QRData | null>(null);
   const { toast } = useToast();
+  const { startTracking, isTracking } = usePackageTracker();
 
   // Queue for offline scans
   const [offlineQueue, setOfflineQueue] = useState<QRData[]>([]);
@@ -97,12 +100,14 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({
 
     // Update location in Google Sheets
     try {
-      await googleSheetsService.updateShipmentLocation(qrData.rfid, lat, lng);
+      await googleSheetsService.updatePackageLocation(qrData.rfid, lat, lng);
       onLocationUpdate?.(qrData.rfid, lat, lng);
       
+      setLastScannedPackage(qrData);
+      
       toast({
-        title: "📦 Shipment Tracked",
-        description: `${qrData.product} location updated`,
+        title: "📦 Package Scanned",
+        description: `${qrData.product} detected - Ready to track`,
       });
     } catch (err) {
       // Queue for offline sync
@@ -115,13 +120,20 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({
     }
   };
 
+  const handleStartTracking = () => {
+    if (lastScannedPackage) {
+      startTracking(lastScannedPackage.rfid, lastScannedPackage.product);
+      setLastScannedPackage(null);
+    }
+  };
+
   const processOfflineQueue = async () => {
     if (offlineQueue.length === 0) return;
 
     for (const queuedData of offlineQueue) {
       try {
         const coords = queuedData.last_location.split(',');
-        await googleSheetsService.updateShipmentLocation(
+        await googleSheetsService.updatePackageLocation(
           queuedData.rfid, 
           parseFloat(coords[0]), 
           parseFloat(coords[1])
@@ -286,6 +298,35 @@ const QRScannerComponent: React.FC<QRScannerProps> = ({
           </div>
         )}
       </div>
+      
+      {/* Package detected section */}
+      {lastScannedPackage && !isTracking && (
+        <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="font-medium text-blue-900">📦 Package Detected</h4>
+            <button
+              onClick={() => setLastScannedPackage(null)}
+              className="text-blue-600 hover:text-blue-800"
+            >
+              ×
+            </button>
+          </div>
+          
+          <div className="space-y-2 text-sm text-blue-800">
+            <div><span className="font-medium">RFID:</span> {lastScannedPackage.rfid}</div>
+            <div><span className="font-medium">Product:</span> {lastScannedPackage.product}</div>
+            <div><span className="font-medium">Location:</span> {lastScannedPackage.last_location}</div>
+          </div>
+          
+          <Button
+            onClick={handleStartTracking}
+            className="w-full mt-3 bg-blue-600 hover:bg-blue-700"
+            size="sm"
+          >
+            🎯 Start Live Tracking
+          </Button>
+        </div>
+      )}
       
       <div className="mt-4 space-y-2">
         <div className="text-center">

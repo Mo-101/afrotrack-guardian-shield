@@ -1,73 +1,197 @@
-# Welcome to your Lovable project
 
-## Project info
+# AFRO-TRACK: Advanced African Logistics Security Platform
 
-**URL**: https://lovable.dev/projects/d9e7c71d-3094-44fe-a8b7-ec682ced58a1
+**Next-Generation Anti-Bandit Shipment Tracking System for African Operations**
 
-## How can I edit this code?
+![AFRO-TRACK Logo](public/lovable-uploads/a4719a29-985a-4f86-b9f2-d378f5e7fab5.png)
 
-There are several ways of editing your application.
+## 🌍 Overview
 
-**Use Lovable**
+AFRO-TRACK is a sophisticated logistics and shipment tracking platform specifically engineered for the challenging operational environments across Africa. Built with advanced anti-bandit security protocols and real-time GPS tracking, it provides military-grade shipment protection for high-risk corridors including South Sudan, DRC, Northern Nigeria, and other conflict zones.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/d9e7c71d-3094-44fe-a8b7-ec682ced58a1) and start prompting.
+## 🚛 Core Features
 
-Changes made via Lovable will be committed automatically to this repo.
+### Real-Time Shipment Tracking
+- **Interactive Mapping**: Mapbox-powered maps with Google Satellite/Hybrid layers optimized for African terrain
+- **Live GPS Tracking**: Real-time location updates with 5-10 second refresh intervals
+- **Weather Integration**: Live weather data for route planning and risk assessment
+- **Movement Simulation**: Realistic boda-boda and truck movement patterns for testing
 
-**Use your preferred IDE**
+### Multi-Modal Scanning System
+- **QR Code Scanning**: Camera-based scanning with tamper-proof validation
+- **NFC/RFID Support**: Proximity-based scanning for harsh environments
+- **Offline Capability**: Queue scans when offline, auto-sync when connected
+- **Manual Entry**: Backup input for extreme conditions
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Advanced Anti-Bandit Security
+- **Tamper Detection**: Impossible movement pattern analysis (120km/h speed limits for African roads)
+- **Decoy Protocols**: Automatic decoy shipment creation to mislead threats
+- **Emergency Codes**: "Red River" protocol for crisis situations
+- **Stealth Mode**: Low-visibility interface for sensitive operations
+- **Hotspot Monitoring**: Real-time threat level assessment for known bandit areas
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### Google Sheets Integration
+- **Real-Time Sync**: Bidirectional data synchronization with Google Sheets
+- **Automatic Updates**: Location updates from QR scans push directly to sheets
+- **Field Testing Routes**: Pre-configured routes for South Sudan operations (Juba-Bor, Juba-Wau)
+- **Audit Trail**: Complete tracking history and security event logging
 
-Follow these steps:
+### African-Specific Optimizations
+- **Poor Connectivity**: Robust offline operation with intelligent sync
+- **Rough Terrain**: Optimized for challenging road conditions
+- **Security Protocols**: Military-grade encryption and validation
+- **Mobile-First**: Designed for smartphone operation in field conditions
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+## 🔧 Technology Stack
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+- **Frontend**: React 18 + TypeScript
+- **Mapping**: Mapbox GL JS with custom African terrain styles
+- **UI Framework**: Tailwind CSS + Radix UI components
+- **Authentication**: Multi-level access control (Admin/Staff/Customer)
+- **Data Integration**: Google Sheets API with real-time sync
+- **Scanning**: QR Scanner + Web NFC API
+- **Geolocation**: High-accuracy GPS with movement validation
 
-# Step 3: Install the necessary dependencies.
-npm i
+## 🛡️ Security Protocols
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+### Encryption & Validation
+- **QR Code Security**: Encrypted with "afro_bandit_proof_2025" validation key
+- **Anti-Cloning**: Rapid consecutive scan detection
+- **Movement Analysis**: Speed and pattern validation for authenticity
+- **Threat Assessment**: Location-based risk evaluation
 
-**Edit a file directly in GitHub**
+### Emergency Protocols
+- **Silent Alerts**: Covert security notifications
+- **Decoy Activation**: Automatic fake shipment creation
+- **Emergency Codes**: Instant protocol activation via QR scan
+- **Offline Security**: Local threat detection without network dependency
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## 🚀 Key Capabilities
 
-**Use GitHub Codespaces**
+### Real-Time Package Tracking
+1. **Scan QR Code** - Extract RFID and package details
+2. **Activate Tracking** - Bind your phone as the package tracker
+3. **Live Updates** - Your phone's GPS updates the package location every 5-10 seconds
+4. **Visual Tracking** - Watch real-time movement on the interactive map
+5. **Google Sheets Sync** - All location data syncs to your configured spreadsheet
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### Field Testing Routes
+- **Juba to Bor**: 5-checkpoint route through South Sudan
+- **Juba to Wau**: Western corridor testing route
+- **Custom Routes**: Add your own waypoints and testing scenarios
 
-## What technologies are used for this project?
+### Production Interface
+- **Command Center**: Futuristic dashboard with real-time statistics
+- **Shipment Overview**: Live status of all packages in transit
+- **Security Dashboard**: Threat monitoring and alert management
+- **QR Code Generator**: Create new trackable packages
 
-This project is built with:
+## 📋 Prerequisites
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- Modern web browser with camera access
+- GPS-enabled device for location tracking
+- Google Sheets API access (for data integration)
+- Internet connectivity (offline mode available)
 
-## How can I deploy this project?
+## 🔑 API Configuration
 
-Simply open [Lovable](https://lovable.dev/projects/d9e7c71d-3094-44fe-a8b7-ec682ced58a1) and click on Share -> Publish.
+### Google Sheets Setup
+1. Create a Google Sheet with columns: RFID Tag, Status, Product Description, Destination, Last GPS, Estimated Delivery, Priority, QR Code URL
+2. Get your Google Sheets API key from Google Cloud Console
+3. Enable Google Sheets API and Google Drive API
+4. Update the sheet ID and API key in the application settings
 
-## Can I connect a custom domain to my Lovable project?
+### Mapbox Configuration
+- Mapbox public token required for map functionality
+- Configured for African terrain optimization
+- Custom satellite and hybrid layer integration
 
-Yes, you can!
+## 🌍 Supported Regions
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+- **South Sudan**: Juba, Bor, Wau, Malakal
+- **Kenya**: Nairobi, Mombasa, Kisumu
+- **Uganda**: Kampala, Entebbe, Gulu
+- **DRC**: Kinshasa, Lubumbashi, Goma
+- **Nigeria**: Lagos, Abuja, Kano (Northern regions)
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+## 📱 Mobile Optimization
+
+- Progressive Web App (PWA) support
+- Offline-first architecture
+- Battery-efficient GPS tracking
+- Touch-optimized scanning interface
+- Network-resilient data sync
+
+## 🔒 Security Features
+
+- End-to-end encrypted communications
+- Tamper-proof QR code validation
+- Anti-bandit movement pattern detection
+- Emergency protocol activation
+- Stealth mode for high-risk operations
+
+## 🚦 Getting Started
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd afro-track
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Configure APIs**
+   - Add your Google Sheets API key
+   - Configure your sheet ID
+   - Add Mapbox public token
+
+4. **Start development server**
+   ```bash
+   npm run dev
+   ```
+
+5. **Deploy to production**
+   ```bash
+   npm run build
+   ```
+
+## 📖 Usage
+
+### Basic Tracking
+1. Open AFRO-TRACK application
+2. Navigate to QR Scanner
+3. Scan a package QR code
+4. Activate "Track This Package" mode
+5. Your phone becomes a live GPS tracker for the package
+6. Location updates flow to Google Sheets and map in real-time
+
+### Security Operations
+1. Enable Stealth Mode for sensitive operations
+2. Monitor Security Dashboard for threat alerts
+3. Use Emergency Codes for crisis situations
+4. Activate Decoy Protocols when needed
+
+## 🤝 Contributing
+
+This is a specialized security platform for African logistics operations. Contributions should focus on:
+- Enhanced security protocols
+- African-specific optimizations
+- Field testing improvements
+- Anti-bandit countermeasures
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## ⚠️ Disclaimer
+
+AFRO-TRACK is designed for legitimate logistics and security operations. Users are responsible for compliance with local laws and regulations. The anti-bandit features are defensive security measures only.
+
+---
+
+**Built for African Resilience. Engineered for Security. Optimized for Results.**
+
+*AFRO-TRACK: Protecting African Commerce, One Package at a Time.*

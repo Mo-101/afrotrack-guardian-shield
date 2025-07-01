@@ -13,51 +13,122 @@ interface SheetShipment {
 class GoogleSheetsService {
   private sheetId: string;
   private apiKey: string;
-  private refreshInterval: number = 10000; // 10 seconds for more frequent updates
+  private sheetName: string = 'AFROSIGHT';
+  private refreshInterval: number = 10000;
   private movementSimulator: Map<string, { lat: number; lng: number; direction: number }> = new Map();
 
-  constructor(sheetId: string, apiKey?: string) {
+  constructor(sheetId: string, apiKey: string) {
     this.sheetId = sheetId;
-    this.apiKey = apiKey || '';
+    this.apiKey = apiKey;
   }
 
-  // Update shipment location from QR scan
-  async updateShipmentLocation(rfid: string, lat: number, lng: number): Promise<boolean> {
-    const coordinates = `${lat},${lng}`;
-    
+  // Update specific package location by RFID in Google Sheets
+  async updatePackageLocation(rfid: string, lat: number, lng: number): Promise<boolean> {
     try {
-      // For demo purposes, we'll update local storage and trigger refresh
-      // In production, this would make an API call to update the sheet
+      // First, get all data to find the target row
+      const url = `https://sheets.googleapis.com/v4/spreadsheets/${this.sheetId}/values/${this.sheetName}!A1:Z?majorDimension=ROWS&key=${this.apiKey}`;
+      const response = await fetch(url);
+      const data = await response.json();
+
+      if (!data.values) {
+        console.error('No data found in sheet');
+        return false;
+      }
+
+      const rows = data.values;
+      const header = rows[0];
       
-      const shipments = await this.fetchShipments();
-      const shipmentIndex = shipments.findIndex(s => s.rfidTag === rfid);
+      // Find column indices
+      const rfidIndex = header.findIndex((col: string) => col.toLowerCase().includes('rfid'));
+      const latIndex = header.findIndex((col: string) => col.toLowerCase().includes('lat'));
+      const lngIndex = header.findIndex((col: string) => col.toLowerCase().includes('lng') || col.toLowerCase().includes('long'));
+      const timestampIndex = header.findIndex((col: string) => col.toLowerCase().includes('timestamp'));
+      const gpsIndex = header.findIndex((col: string) => col.toLowerCase().includes('gps'));
+
+      // Find the row with matching RFID
+      let targetRowIndex = -1;
+      for (let i = 1; i < rows.length; i++) {
+        if (rows[i][rfidIndex] === rfid) {
+          targetRowIndex = i + 1; // Google Sheets is 1-indexed
+          break;
+        }
+      }
+
+      if (targetRowIndex === -1) {
+        console.error(`RFID ${rfid} not found in sheet`);
+        return false;
+      }
+
+      // Prepare update data
+      const timestamp = new Date().toISOString();
+      const gpsCoords = `${lat},${lng}`;
       
-      if (shipmentIndex !== -1) {
-        // Update the shipment coordinates
-        shipments[shipmentIndex].lastGps = coordinates;
-        
-        // Store updated data locally for immediate UI update
-        localStorage.setItem('qr_updated_shipments', JSON.stringify(shipments));
-        
-        console.log(`📍 Updated ${rfid} location to ${coordinates}`);
+      // Update multiple columns
+      const updates: any[] = [];
+      
+      if (latIndex !== -1) {
+        updates.push({
+          range: `${this.sheetName}!${String.fromCharCode(65 + latIndex)}${targetRowIndex}`,
+          values: [[lat]]
+        });
+      }
+      
+      if (lngIndex !== -1) {
+        updates.push({
+          range: `${this.sheetName}!${String.fromCharCode(65 + lngIndex)}${targetRowIndex}`,
+          values: [[lng]]
+        });
+      }
+      
+      if (timestampIndex !== -1) {
+        updates.push({
+          range: `${this.sheetName}!${String.fromCharCode(65 + timestampIndex)}${targetRowIndex}`,
+          values: [[timestamp]]
+        });
+      }
+      
+      if (gpsIndex !== -1) {
+        updates.push({
+          range: `${this.sheetName}!${String.fromCharCode(65 + gpsIndex)}${targetRowIndex}`,
+          values: [[gpsCoords]]
+        });
+      }
+
+      // Batch update all columns
+      const batchUrl = `https://sheets.googleapis.com/v4/spreadsheets/${this.sheetId}/values:batchUpdate?key=${this.apiKey}`;
+      const batchBody = {
+        valueInputOption: 'USER_ENTERED',
+        data: updates
+      };
+
+      const batchResponse = await fetch(batchUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(batchBody)
+      });
+
+      if (batchResponse.ok) {
+        console.log(`✅ Updated ${rfid} location to ${lat}, ${lng}`);
         
         // Log the update for tracking
         const updateLog = JSON.parse(localStorage.getItem('location_updates') || '[]');
         updateLog.push({
           rfid,
-          coordinates,
-          timestamp: new Date().toISOString(),
-          source: 'QR_SCAN'
+          coordinates: gpsCoords,
+          timestamp,
+          source: 'LIVE_TRACKING'
         });
         localStorage.setItem('location_updates', JSON.stringify(updateLog));
         
         return true;
       } else {
-        console.warn(`Shipment with RFID ${rfid} not found`);
+        console.error('Failed to update sheet:', await batchResponse.text());
         return false;
       }
     } catch (error) {
-      console.error('Failed to update shipment location:', error);
+      console.error('Error updating package location:', error);
       throw error;
     }
   }
@@ -125,19 +196,12 @@ class GoogleSheetsService {
         return updatedShipments;
       }
 
-      const url = this.apiKey 
-        ? `https://sheets.googleapis.com/v4/spreadsheets/${this.sheetId}/values/Sheet1!A2:H100?key=${this.apiKey}`
-        : `https://opensheet.elk.sh/${this.sheetId}/Sheet1`;
-
+      const url = `https://sheets.googleapis.com/v4/spreadsheets/${this.sheetId}/values/${this.sheetName}!A2:H100?key=${this.apiKey}`;
       const response = await fetch(url);
       const data = await response.json();
       
       let shipments: SheetShipment[];
-      if (this.apiKey) {
-        shipments = this.parseGoogleAPIResponse(data);
-      } else {
-        shipments = this.parseOpenSheetResponse(data);
-      }
+      shipments = this.parseGoogleAPIResponse(data);
 
       // Add sample data if sheet is empty for demo purposes
       if (shipments.length === 0) {
@@ -187,33 +251,17 @@ class GoogleSheetsService {
           }))
       },
       {
-        status: 'Checkpoint',
-        rfidTag: 'SS-TAG-027H',
-        productDescription: 'Protective Aprons',
-        destination: 'Wau Medical Center',
-        lastGps: '7.7011,27.9954',
-        estimatedDelivery: '2024-12-27 18:00',
-        priority: 'Low',
-        qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + 
-          encodeURIComponent(JSON.stringify({
-            rfid: 'SS-TAG-027H',
-            product: 'Protective Aprons',
-            last_location: '7.7011,27.9954',
-            secret_key: 'afro_bandit_proof_2025'
-          }))
-      },
-      {
-        status: 'Delayed',
-        rfidTag: 'SS-TAG-029C',
-        productDescription: 'Emergency Medications',
+        status: 'In Transit',
+        rfidTag: 'SS-TAG-027D',
+        productDescription: 'Emergency Supplies',
         destination: 'Malakal Hospital',
         lastGps: '9.5334,31.6590',
-        estimatedDelivery: '2024-12-28 10:00',
+        estimatedDelivery: '2024-12-27 18:00',
         priority: 'High',
         qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + 
           encodeURIComponent(JSON.stringify({
-            rfid: 'SS-TAG-029C',
-            product: 'Emergency Medications',
+            rfid: 'SS-TAG-027D',
+            product: 'Emergency Supplies',
             last_location: '9.5334,31.6590',
             secret_key: 'afro_bandit_proof_2025'
           }))
@@ -233,24 +281,6 @@ class GoogleSheetsService {
       estimatedDelivery: row[5] || '',
       priority: row[6] || '',
       qrCodeUrl: row[7] || ''
-    }));
-  }
-
-  private parseOpenSheetResponse(data: any[]): SheetShipment[] {
-    if (!Array.isArray(data)) {
-      console.warn('Expected array but received:', typeof data);
-      return [];
-    }
-    
-    return data.map((row: any) => ({
-      status: row.Status || '',
-      rfidTag: row['RFID Tag'] || '',
-      productDescription: row['Product Description'] || '',
-      destination: row.Destination || '',
-      lastGps: row['Last GPS'] || '',
-      estimatedDelivery: row['Estimated Delivery'] || '',
-      priority: row.Priority || '',
-      qrCodeUrl: row['QR Code URL'] || ''
     }));
   }
 
@@ -332,7 +362,8 @@ class GoogleSheetsService {
 }
 
 export const googleSheetsService = new GoogleSheetsService(
-  '1vTd0QW8qKLlWyuK6aKfr4jv8jriCmldZ_U9Gqq8Gq5C53jJuxkS5vW4yYBSC0iJGZ3C3KO4BuvYAbK0'
+  '1BMlzxRwB8kSe4ffQTSphTzBueG3rZhTrln09L8BNRHI',
+  'AIzaSyAQ25KgF2nTpqh5z0iDCUSB2oj-DCceWgo'
 );
 
 export type { SheetShipment };

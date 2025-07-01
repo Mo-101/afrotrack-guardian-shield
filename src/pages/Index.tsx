@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
@@ -15,6 +14,7 @@ import QRCodeGenerator from '../components/QRCodeGenerator';
 import Footer from '../components/Footer';
 import GoogleSheetsTracker from '../components/GoogleSheetsTracker';
 import GoogleSheetsSetup from '../components/GoogleSheetsSetup';
+import TrackingStatus from '../components/TrackingStatus';
 
 const Index = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -84,6 +84,7 @@ const Index = () => {
         
         <Navigation stealthMode={stealthMode} onToggleStealth={() => setStealthMode(!stealthMode)} />
         <OfflineIndicator isOnline={isOnline} />
+        <TrackingStatus />
         
         <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8 relative z-10">
           <div className="flex justify-between items-center mb-8">
