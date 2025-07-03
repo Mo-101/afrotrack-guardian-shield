@@ -153,7 +153,7 @@ class GoogleSheetsService {
     const moveToNext = () => {
       if (currentIndex < route.length) {
         const { lat, lng } = route[currentIndex];
-        this.updateShipmentLocation(rfid, lat, lng);
+        this.updatePackageLocation(rfid, lat, lng);
         currentIndex++;
         
         // Move every 5 minutes for realistic boda speed
