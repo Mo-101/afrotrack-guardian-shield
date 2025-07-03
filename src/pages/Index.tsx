@@ -86,8 +86,9 @@ const Index = () => {
         <OfflineIndicator isOnline={isOnline} />
         <TrackingStatus />
         
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8 relative z-10">
-          <div className="flex justify-between items-center mb-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-6 relative z-10">
+          {/* Header Section - Full Width */}
+          <div className="w-full flex justify-between items-center mb-8 px-4">
             <div className="flex items-center space-x-4">
               <img 
                 src="/lovable-uploads/a4719a29-985a-4f86-b9f2-d378f5e7fab5.png" 
@@ -106,18 +107,30 @@ const Index = () => {
             </button>
           </div>
 
-          <StatsOverview />
-          <TrackingMap />
-          <GoogleSheetsSetup />
-          <GoogleSheetsTracker />
+          {/* Stats Overview - Full Width */}
+          <div className="w-full mb-8">
+            <StatsOverview />
+          </div>
           
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Tracking Map - Full Width */}
+          <div className="w-full mb-8">
+            <TrackingMap />
+          </div>
+          
+          {/* Google Sheets Integration - Full Width Grid */}
+          <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
+            <GoogleSheetsSetup />
+            <GoogleSheetsTracker />
+          </div>
+          
+          {/* Main Operations Grid - Full Width */}
+          <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
             <ShipmentList stealthMode={stealthMode} />
             <ProductionScanningInterface />
           </div>
           
-          {/* Enhanced QR Field Testing Tools */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* QR Tools Grid - Full Width */}
+          <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
             <QRCodeGenerator />
             <SecurityDashboard 
               stealthMode={stealthMode}
